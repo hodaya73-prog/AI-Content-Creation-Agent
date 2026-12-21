@@ -4,84 +4,107 @@
 
 # AI Content Creation Agent
 
-**From a short request to a review-ready social media post.**
+**From a simple email to ready-to-publish social media content.**
 
-A brand-aware AI content workflow designed for businesses and creators who need consistent social media content without manually combining copywriting, image generation and visual editing.
+> **Functional AI Prototype & Case Study.** A working prototype that was built, tested locally and documented end to end. The implementation is maintained in a private repository; this repository presents the business case, architecture, automation, security, tests and a demo. It is **not** a production service, and real-model output quality has **not** been measured (see [What is real and what is simulated](#what-is-real-and-what-is-simulated)).
 
-> **Portfolio case study · Prototype.** This repository describes the project and its design. The implementation is maintained privately. The email webhook and local workflow have been implemented; the production deployment and Make email scenario still require completion and validation.
+[![Watch the 74-second demo](docs/assets/poster-preview.jpg)](https://hodaya73-prog.github.io/AI-Content-Creation-Agent/)
 
-## The business challenge
+**▶ [Watch the demo and read the case study](https://hodaya73-prog.github.io/AI-Content-Creation-Agent/)** · 74 seconds · dummy data · every non-real step is labelled
 
-Creating a branded post often involves several separate tasks: finding an idea, drafting a caption, generating an image, checking the result and adapting it to the platform. This project brings those tasks into a single guided workflow while keeping the creator in control of publication.
+## Business value
 
-## The solution
+Creating one branded post means several separate tasks: finding an idea, writing, generating an image, checking the result against the brand, and fitting it to a platform. This prototype turns those into one email exchange and keeps a person in charge of publishing.
 
-- **Email-based request:** initiate a content request through an email integration designed around a webhook.
-- **Content agent:** draft a message, caption and hashtags using a defined brand voice.
-- **Image generation:** create background imagery suited to the requested social media format.
-- **Review agent:** evaluate the wording, visual suitability and brand consistency; request revisions when necessary.
-- **Editable visual layer:** adjust typography, positioning, colors and logo placement separately from the generated image, including Hebrew text.
-- **Human approval:** review the draft before downloading or publishing it. The prototype does not automatically publish posts.
+| What the prototype addresses | How |
+|---|---|
+| Switching between tools | One email in, one email out (text, hashtags, picture, editor link) |
+| Brand consistency | A written brand sheet, a banned-words list enforced in code, and a second reviewing agent |
+| Invented claims | Any quote attributed to the owner must match the owner's own notes word for word |
+| Unplanned AI spend | Three layers of cost caps (per agent session, per post, per day) |
+| Data lying around | Configurable retention, deletion on request, and logs without content |
 
-## Architecture
+**Value is a hypothesis, not a result.** No time saved, cost per post or engagement figures have been measured, and none are claimed here. [docs/BUSINESS-VALUE.md](docs/BUSINESS-VALUE.md) lists the metrics that would be needed to measure it.
+
+## How it works
 
 ```mermaid
-flowchart TD
-    A["Email request"]
-    B["Make email integration<br/>(planned deployment)"]
-    C["Node.js request handler"]
-    D["AI content agent"]
-    E["Structured output validation"]
-    F["Image generation provider"]
-    G["Content & visual review agent"]
-    H["Editable browser preview"]
-    I["Human review & PNG export"]
-    A --> B --> C --> D --> E --> F --> G
-    G -->|Revision required| D
-    G -->|Accepted| H --> I
-    classDef planned fill:#f6e9c8,stroke:#9b773d,color:#322617
-    class B planned
+flowchart LR
+    Mail["Email with a subject tag"] --> Make["Make scenario<br/>(polls the mailbox)"]
+    Make -->|"HTTPS, password"| Svc["Node.js service<br/>routing, duplicate check, cost caps"]
+    Svc --> Writer["Writer agent"]
+    Writer --> Code{"Code validators<br/>length, hashtags, positive wording, quotes"}
+    Code -->|"rejected, with fixes"| Writer
+    Code --> Rev1{"Reviewer agent<br/>checks the text"}
+    Rev1 --> Img["Image provider<br/>host allowlist, JPEG/PNG only"]
+    Img --> Rev2{"Reviewer agent<br/>looks at the picture"}
+    Rev2 -->|"another picture"| Img
+    Rev2 --> Draft["Draft"]
+    Draft -->|"email: text, picture, link"| Mail
+    Draft --> Editor["Browser editor<br/>text and logo as layers, PNG export"]
 ```
 
-The diagram shows the intended end-to-end flow; the email integration is not yet deployed as a verified live service.
+1. The owner emails a short request to themselves. A tag in the subject starts the agent; ordinary emails are ignored.
+2. A **writer agent** drafts a headline, caption, call to action, hashtags and a picture description in the brand voice.
+3. **Code, not the model, validates** the draft: lengths, hashtag rules, the banned-words list and quote provenance. Problems go back to the writer as a list of fixes.
+4. A **reviewer agent** reads the text against the brand sheet, then looks at the generated picture. It can ask for one text fix and up to two new pictures.
+5. The draft returns by email with an editor link. In the editor the text and logo stay separate layers (the image model never writes Hebrew letters), then the owner exports a PNG.
+6. **Nothing is published automatically.** The owner reviews and posts.
 
-## Illustrative output
+More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/AUTOMATION.md](docs/AUTOMATION.md)
 
-| Input | Example draft |
+## Security and privacy
+
+Reviewed against the OWASP Top 10 (2025) by the author with AI assistance. This is **not** a professional penetration test or a certification.
+
+- Password on every API route, with lock-out after repeated failures
+- Text from emails and replies is neutralised before it reaches an agent (prompt-injection control)
+- Image downloads: HTTPS only, provider host allowlist, JPEG/PNG only, 15 MB cap (SSRF control)
+- Non-root container, strict content-security policy, dependency monitoring
+- Retention policy with scheduled deletion, plus deletion of a single post on request
+- Usage counters and budgets that survive a restart; duplicate requests do not start a second run
+- Logs record lengths and ids, not the content of requests
+
+Details and known limits: [docs/SECURITY-AND-PRIVACY.md](docs/SECURITY-AND-PRIVACY.md)
+
+## Tests and evals
+
+| | Result |
 |---|---|
-| **Request** | A warm Sunday morning Instagram Story about gratitude |
-| **Headline** | A little gratitude makes room for a beautiful day. |
-| **Caption** | Begin with one small moment of appreciation. Let it be the gentle start of something good. |
-| **Visual direction** | Soft morning light, warm neutral colors, open space for text |
-| **Format** | 9:16 Story, with separately editable text and brand signature |
+| Automated tests (6 suites: content validators, server, email, reviewer, security attacks on a local copy, cost and privacy controls) | **180 / 180 pass** |
+| Evals: 20 scenarios (edge cases, prompt injection, content quality, image quality) | **17 pass, 0 fail, 3 not run** (they need the real model and cost money) |
+| Dependency audit (`npm audit`, production) | 0 known vulnerabilities |
+| Continuous integration (GitHub Actions in the private repository) | Runs tests and the audit on every push; no secrets, no paid API, no automatic deployment |
+| Run locally with no keys (mock mode) | Verified: health check, creating a draft with a picture, and deleting it |
 
-*This is an illustrative example for the portfolio, not a recorded live agent response.*
+Results were produced in the private repository on 21 Dec 2026 and are reported here from its test and gap report. This repository does not contain the code, so it cannot rerun them. See [docs/TESTING-AND-EVALS.md](docs/TESTING-AND-EVALS.md).
 
-## Engineering and quality
+## What is real and what is simulated
 
-| Area | Implementation |
-|---|---|
-| Agent orchestration | Claude Managed Agents and structured brief validation |
-| Backend | Node.js |
-| Images | OpenAI / Gemini provider integration, with a local mock mode |
-| Automation | Email webhook; Make integration planned |
-| Security | Input and file validation, request limits, and credential separation |
-| Testing | Offline tests, including content, email handling, review and security checks |
-
-Project documentation records **41 passing security checks** after the second refinement cycle. These were performed against the local server with simulated AI and image outputs; they are not a production security certification. The current portfolio publication does not independently rerun those tests.
+| Part | Real | Simulated |
+|---|---|---|
+| Request routing, validators, prompt-injection and image checks, cost caps, retention, duplicate handling | The actual service code ran in the tests | — |
+| Writer and reviewer agents in tests and in the demo video | — | A deterministic test double, so the checks can run for free |
+| Pictures in tests and in the demo | — | A sample / mock image |
+| Make email scenario and cloud hosting | Existed and were checked read-only (the scenario active and the deployment healthy at the time of checking) | The demo video shows an illustration of that flow, not a live run |
+| Quality of real model writing and real generated images | **Not measured** | — |
+| Business value (time saved, cost, engagement) | **Not measured** | — |
+| The newest controls (persistent budgets, retention, duplicate handling) | Tested locally | **Not deployed** to the hosted service yet |
 
 ## Status
 
-- [x] Content and review agents implemented
-- [x] Image-format selection and editable visual output
-- [x] Email webhook implemented
-- [x] Offline tests documented
-- [ ] Live email automation, production deployment and end-to-end validation
-- [ ] Recorded demonstration
+- [x] Writer and reviewer agents with code-level validation
+- [x] Image-format selection and an editable text and logo layer
+- [x] Email trigger and an automation scenario
+- [x] Offline tests, evals and continuous integration
+- [x] Cost, privacy and duplicate controls (tested locally)
+- [ ] Evals against the real model (the three live scenarios)
+- [ ] Deploying the newest controls to the hosted service
+- [ ] Measuring business value
 
 ## Creator & attribution
 
-**Hodaya Kakun | sAImplicity**  
+**Hodaya Kakun | AI & Automation**  
 [GitHub portfolio](https://github.com/hodaya73-prog)
 
-An applied AI course project adapted for a positive-content brand, based on the course template [MaceTenth/ad-agents](https://github.com/MaceTenth/ad-agents). The adaptation and business workflow are presented here as a portfolio case study. Original course source code is not distributed in this repository.
+An applied AI course project adapted for a positive-content brand, based on the course template [MaceTenth/ad-agents](https://github.com/MaceTenth/ad-agents). The adaptation and business workflow are presented here as a portfolio case study. Original course source code is not distributed in this repository, and neither is the private implementation.

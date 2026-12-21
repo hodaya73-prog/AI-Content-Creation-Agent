@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Content Creation Agent · Functional AI Prototype &amp; Case Study</title>
+<meta name="description" content="From a simple email to ready-to-publish social media content. A functional AI prototype and case study: architecture, automation, security, tests and demo.">
+<meta property="og:title" content="AI Content Creation Agent · Functional AI Prototype &amp; Case Study">
+<meta property="og:description" content="From a simple email to ready-to-publish social media content.">
+<meta property="og:image" content="https://hodaya73-prog.github.io/AI-Content-Creation-Agent/assets/poster-preview.jpg">
+<style>
+  :root { --bg:#fbf8f1; --ink:#26221b; --muted:#6a6355; --gold:#9b773d; --line:#e6dfcf; --card:#fff; --ok:#1f6b4a; --warn:#8a5a13; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 20px 80px; }
+  .tag { display:inline-block; border:1px dashed var(--gold); color:var(--gold); border-radius:999px; padding:2px 12px; font-size:13px; letter-spacing:.04em; text-transform:uppercase; }
+  h1 { font-size: clamp(30px,5vw,46px); line-height:1.15; margin:14px 0 8px; }
+  h1 em { font-style:normal; color:var(--gold); }
+  h2 { font-size:26px; margin:48px 0 10px; }
+  p.lead { font-size:19px; color:var(--muted); margin-top:0; }
+  video { width:100%; border-radius:14px; border:1px solid var(--line); background:#000; display:block; }
+  .note { font-size:14px; color:var(--muted); margin:8px 0 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-top:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .card b { display:block; margin-bottom:4px; }
+  .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:16px 0; }
+  .step { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font-size:15px; }
+  .step.check { border-color:var(--gold); }
+  .arrow { color:var(--gold); }
+  table { width:100%; border-collapse:collapse; font-size:15px; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th,td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#f3ede0; }
+  tr:last-child td { border-bottom:0; }
+  .pill { display:inline-block; border-radius:999px; padding:1px 10px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .real { background:#26221b; color:#fff; }
+  .sim { border:1px dashed var(--gold); color:var(--gold); }
+  .nr { background:#f6e9c8; color:var(--warn); }
+  .big { font-size:34px; font-weight:700; color:var(--ok); line-height:1.1; }
+  a { color:var(--gold); }
+  footer { margin-top:56px; color:var(--muted); font-size:14px; border-top:1px solid var(--line); padding-top:18px; }
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">Functional AI Prototype &amp; Case Study</span>
+  <h1>From a simple email to <em>ready-to-publish</em> social media content.</h1>
+  <p class="lead">An AI content agent that turns a short email into a branded draft: text, hashtags and a picture, checked by code and by a second agent. A person approves and publishes.</p>
+
+  <video controls preload="metadata" poster="assets/poster.jpg" playsinline>
+    <source src="assets/demo.mp4" type="video/mp4">
+    Your browser does not support embedded video. <a href="assets/demo.mp4">Download the demo (MP4)</a>.
+  </video>
+  <p class="note">74-second demo, dummy data. Labels in the video mark each step as <b>REAL</b> (the actual service code, run locally) or <b>SIMULATED</b> (test double, mock mail client, sample picture). The implementation is private.</p>
+
+  <h2>Business value</h2>
+  <p>One email replaces a chain of tools: idea, copy, image, brand check, formatting. Value is a <b>hypothesis, not a result</b>: nothing about time saved, cost per post or engagement has been measured. <a href="https://github.com/hodaya73-prog/AI-Content-Creation-Agent/blob/main/docs/BUSINESS-VALUE.md">See the metrics that would measure it</a>.</p>
+
+  <h2>Architecture</h2>
+  <div class="flow">
+    <span class="step">Email + tag</span><span class="arrow">→</span>
+    <span class="step">Make</span><span class="arrow">→</span>
+    <span class="step">Service</span><span class="arrow">→</span>
+    <span class="step">Writer agent</span><span class="arrow">→</span>
+    <span class="step check">Code validators</span><span class="arrow">→</span>
+    <span class="step check">Reviewer: text</span><span class="arrow">→</span>
+    <span class="step">Picture</span><span class="arrow">→</span>
+    <span class="step check">Reviewer: picture</span><span class="arrow">→</span>
+    <span class="step">Draft email + editor</span>
+  </div>
+  <p>Mechanical rules (length, hashtags, positive wording, quote provenance) are enforced in code. Judgement calls go to a second agent that also looks at the picture. Every retry loop has a limit. Nothing is published automatically. <a href="https://github.com/hodaya73-prog/AI-Content-Creation-Agent/blob/main/docs/ARCHITECTURE.md">Full architecture</a>.</p>
+
+  <h2>Automation</h2>
+  <p>A Make scenario watches the mailbox and calls the service; the service decides everything (who may ask, new request or revision, loop prevention, duplicates), and replies with the draft. <a href="https://github.com/hodaya73-prog/AI-Content-Creation-Agent/blob/main/docs/AUTOMATION.md">Details and limits</a>.</p>
+
+  <h2>Security and privacy</h2>
+  <div class="grid">
+    <div class="card"><b>Prompt injection</b>Email text is neutralised before an agent sees it.</div>
+    <div class="card"><b>Image downloads</b>HTTPS, provider allowlist, JPEG/PNG only, size cap.</div>
+    <div class="card"><b>Cost caps</b>Per session, per post and per day; survive restarts.</div>
+    <div class="card"><b>Retention</b>Scheduled deletion and deletion on request; logs hold no request text.</div>
+  </div>
+  <p class="note">A self-review against OWASP Top 10 (2025), not a penetration test or certification. <a href="https://github.com/hodaya73-prog/AI-Content-Creation-Agent/blob/main/docs/SECURITY-AND-PRIVACY.md">Controls and known gaps</a>.</p>
+
+  <h2>Tests</h2>
+  <div class="grid">
+    <div class="card"><span class="big">180/180</span>automated checks pass, offline, no keys, no cost</div>
+    <div class="card"><span class="big">17/20</span>eval scenarios run and pass. 3 need the real model and were <b>not run</b></div>
+    <div class="card"><span class="big">0</span>known vulnerabilities in production dependencies</div>
+  </div>
+  <p class="note">The tests check the code around the model using a test double. They do not measure the quality of real model output. <a href="https://github.com/hodaya73-prog/AI-Content-Creation-Agent/blob/main/docs/TESTING-AND-EVALS.md">All 20 scenarios</a>.</p>
+
+  <h2>What is real and what is simulated</h2>
+  <table>
+    <tr><th>Part</th><th>Status</th></tr>
+    <tr><td>Routing, validators, injection and picture checks, budgets, retention, duplicate handling</td><td><span class="pill real">REAL</span> the service code ran in the tests</td></tr>
+    <tr><td>Writer and reviewer agents in tests and in the video</td><td><span class="pill sim">SIMULATED</span> deterministic test double</td></tr>
+    <tr><td>Pictures in tests and in the video</td><td><span class="pill sim">SIMULATED</span> mock / sample image</td></tr>
+    <tr><td>Make scenario and hosting</td><td><span class="pill real">REAL</span> existed, checked read-only. The video only illustrates the flow</td></tr>
+    <tr><td>Newest controls on the hosted service</td><td><span class="pill nr">NOT DEPLOYED</span> tested locally only</td></tr>
+    <tr><td>Real-model writing and image quality; business value</td><td><span class="pill nr">NOT MEASURED</span></td></tr>
+  </table>
+
+  <footer>
+    <b>Hodaya Kakun | AI &amp; Automation</b> · <a href="https://github.com/hodaya73-prog/AI-Content-Creation-Agent">Repository</a> · <a href="https://github.com/hodaya73-prog">Portfolio</a><br>
+    An applied AI course project adapted for a positive-content brand, based on the course template <a href="https://github.com/MaceTenth/ad-agents">MaceTenth/ad-agents</a>. Dummy data only; no keys, personal data or private source code are published here.
+  </footer>
+</main>
+</body>
+</html>
